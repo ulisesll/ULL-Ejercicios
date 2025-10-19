@@ -1,0 +1,729 @@
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 1 - 1
+
+
+								TITLE Programa para evaluar la expresión E = (4 * A * B) - (C * C)
+								PAGE 60, 132
+
+				Include Macros.inc
+			      C ; Macros.inc
+			      C ; Contiene las macros para convertir enteros a cadena y viceversa
+			      C 
+			      C ; MacroEnteroACadena
+			      C ; Esta macro convierte un entero de 64 bits con signo
+			      C ; en su representación en cadena para su impresión posterior
+			      C ; usando la función WriteConsoleW
+			      C 
+			      C 
+			      C MacroEnteroACadena	MACRO	Numero, Cadena, Contador
+			      C LOCAL	Inicio
+			      C LOCAL	Repetir
+			      C LOCAL	Sacar
+			      C 			; Salvar todos los registros
+			      C 			PUSH	RAX
+			      C 			PUSH	RBX
+			      C 			PUSH	RCX
+			      C 			PUSH	RDX
+			      C 			PUSH	RSI
+			      C 
+			      C 			LEA	RSI, Cadena
+			      C 			MOV	WORD PTR [RSI], 32	; Positivo, no lleva signo (espacio en blanc
+			      C o)
+			      C 			MOV	RAX, Numero
+			      C 			CMP	RAX, 0
+			      C 			JGE	Inicio
+			      C 			; Numero negativo
+			      C 			; Poner signo e invertir
+			      C 			MOV	WORD PTR [RSI], 45	; Negativo, signo de menos
+			      C 			NEG	RAX
+			      C 
+			      C Inicio:
+			      C 			ADD	RSI, 2			; Siguiente posición después del signo
+			      C 			MOV	RCX, 0			; Contador de caracteres
+			      C 			MOV	RBX, 10			; Dividir entre 10
+			      C 
+			      C Repetir:
+			      C 			INC	RCX
+			      C 			CQO				; RDX:RAX <- RAX
+			      C 			DIV	RBX
+			      C 			PUSH	RDX			; Residuo en la pila
+			      C 			CMP	RAX, 0			; ¿Seguir dividiendo?
+			      C 			JNE	Repetir
+			      C 
+			      C 			; RCX tiene el total de caracteres
+			      C 			MOV	Contador, RCX
+			      C 			INC	Contador		; Por el signo
+			      C 
+			      C 			; Sacar los residuos de la pila y convertirlos en caracteres
+			      C Sacar:
+			      C 			POP	RDX
+			      C 			OR	DL, 30H			; Convertir caractera a ASCII
+			      C 			MOV	[RSI], DL
+			      C 			ADD	RSI, 2
+			      C 			LOOP	Sacar
+			      C 
+			      C 			; Fin. Cadena tiene el número y Contador el total de caracteres
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 2 - 1
+
+
+			      C 			; Recuperar todos los registros
+			      C 			POP	RSI
+			      C 			POP	RDX
+			      C 			POP	RCX
+			      C 			POP	RBX
+			      C 			POP	RAX
+			      C 			ENDM
+			      C 
+			      C 
+			      C MacroCadenaAEntero	MACRO	Cadena, Numero
+			      C LOCAL Saltar
+			      C LOCAL SiguienteEspacio
+			      C LOCAL VerificarSigno
+			      C LOCAL Empezar
+			      C LOCAL Terminar
+			      C LOCAL Salir
+			      C 			;PUSHAD
+			      C 			PUSH	RAX
+			      C 			PUSH	RBX
+			      C 			PUSH	RCX
+			      C 			PUSH	RDX
+			      C 			PUSH	RSI
+			      C 			PUSH	RDI
+			      C 
+			      C 			LEA	RSI, Cadena
+			      C 			MOV	RAX, 0
+			      C 			MOV	RBX, 10
+			      C 			MOV	RDI, 0			; Positivo
+			      C 
+			      C 			;Saltar blancos y tabuladores
+			      C Saltar:
+			      C 			CMP	BYTE PTR [RSI], 32	; Espacio en blanco
+			      C 			JE	SiguienteEspacio
+			      C 			CMP	BYTE PTR [RSI], 9	; Tabulador
+			      C 			JNE	VerificarSigno
+			      C SiguienteEspacio:
+			      C 			ADD	RSI, 2
+			      C 			JMP	Saltar
+			      C 
+			      C 			;El signo solo puede ser el primer caracter
+			      C VerificarSigno:
+			      C 			CMP	BYTE PTR [RSI], '-'
+			      C 			JNE	Empezar
+			      C 			MOV	RDI, 1			; Negativo
+			      C 			ADD	RSI, 2
+			      C 
+			      C 			; Convertir dígitos a números
+			      C 			; Salir cuando no sea dígito
+			      C Empezar:
+			      C 			CMP	BYTE PTR [RSI], '0'
+			      C 			JB	Terminar		; Si es menor que 0
+			      C 			CMP	BYTE PTR [RSI], '9'
+			      C 			JA	Terminar		; Si es mayor que 0
+			      C 			MUL	RBX
+			      C 			MOV	DL, [RSI]
+			      C 			AND	RDX, 0000000FH		; Convertir dígito a número
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 3 - 1
+
+
+			      C 			ADD	RAX, RDX
+			      C 			ADD	RSI, 2
+			      C 			JMP	Empezar
+			      C 
+			      C 			; Si tenía signo, negar el número
+			      C Terminar:		CMP	RDI, 0
+			      C 			JE	Salir
+			      C 			NEG	RAX
+			      C 
+			      C 			; Dejarlo en número
+			      C Salir:			MOV	Numero, RAX
+			      C 			;POPAD
+			      C 			POP	RDI
+			      C 			POP	RSI
+			      C 			POP	RDX
+			      C 			POP	RCX
+			      C 			POP	RBX
+			      C 			POP	RAX
+			      C 			ENDM
+			      C 
+
+				; Prototipos de funciones del sistema operativo
+				GetStdHandle	PROTO	Flujo:DWORD
+				ReadConsoleW	PROTO	Flujo:DWORD, Cadena:DWORD, Caracteres:DWORD, CaracteresLeidos:DWORD, Reserva
+				doParaUsoFuturo:DWORD
+				WriteConsoleW	PROTO	Flujo:DWORD, Cadena:DWORD, Caracteres:DWORD, CaracteresEscritos:DWORD, Reser
+				vadoParaUsoFuturo:DWORD
+
+ 00000000							.DATA
+ 00000000			E				QWORD	?			; Variable para almacenar el resulta
+	   0000000000000000	do de la expresión
+ 00000008			A				QWORD	?			; Variable para almacenar el valor d
+	   0000000000000000	e A
+ 00000010			B				QWORD	?			; Variable para almacenar el valor d
+	   0000000000000000	e B
+ 00000018			C				QWORD	?			; Variable para almacenar el valor d
+	   0000000000000000	e C
+ 00000020 0050 0072 006F	MenEnt01		WORD	'P', 'r', 'o', 'p', 'o', 'r', 'c', 'i', 'o', 'n', 'e', ' ', 'e', 'l'
+	   0070 006F 0072	, ' ', 'v', 'a', 'l', 'o', 'r', ' ', 'd', 'e', ' ', 'A', ':', ' '
+	   0063 0069 006F
+	   006E 0065 0020
+	   0065 006C 0020
+	   0076 0061 006C
+	   006F 0072 0020
+	   0064 0065 0020
+	   0041 003A 0020
+ 00000056 0050 0072 006F	MenEnt02		WORD	'P', 'r', 'o', 'p', 'o', 'r', 'c', 'i', 'o', 'n', 'e', ' ', 'e', 'l'
+	   0070 006F 0072	, ' ', 'v', 'a', 'l', 'o', 'r', ' ', 'd', 'e', ' ', 'B', ':', ' '
+	   0063 0069 006F
+	   006E 0065 0020
+	   0065 006C 0020
+	   0076 0061 006C
+	   006F 0072 0020
+	   0064 0065 0020
+	   0042 003A 0020
+ 0000008C 0050 0072 006F	MenEnt03		WORD	'P', 'r', 'o', 'p', 'o', 'r', 'c', 'i', 'o', 'n', 'e', ' ', 'e', 'l'
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 4 - 1
+
+
+	   0070 006F 0072	, ' ', 'v', 'a', 'l', 'o', 'r', ' ', 'd', 'e', ' ', 'C', ':', ' '
+	   0063 0069 006F
+	   006E 0065 0020
+	   0065 006C 0020
+	   0076 0061 006C
+	   006F 0072 0020
+	   0064 0065 0020
+	   0043 003A 0020
+ 000000C2 0045 006C 0020	MenSal01		WORD	'E', 'l', ' ', 'v', 'a', 'l', 'o', 'r', ' ', 'd', 'e', ' ', 'E', ' '
+	   0076 0061 006C	, 'e', 's', ':', ' '
+	   006F 0072 0020
+	   0064 0065 0020
+	   0045 0020 0065
+	   0073 003A 0020
+
+				; Variables requeridas por las funciones del sistema operativo
+ 000000E6			ManejadorE		QWORD	?
+	   0000000000000000
+ 000000EE			ManejadorS		QWORD	?
+	   0000000000000000
+ 000000F6			Caracteres		QWORD	?
+	   0000000000000000
+ 000000FE  0000000D [		Texto			WORD	13 DUP(?)
+	    0000
+	   ]
+ 00000118 000D 000A		SaltoLinea		WORD	13, 10	; Retorno de carro y nueva línea
+
+ =-0000000B			STD_OUTPUT		EQU		-11		; Constante para la salida estándar (Consola
+				
+ =-0000000A			STD_INPUT		EQU		-10		; Constante para la entrada estándar (Consol
+				a)
+
+ 00000000							.CODE
+ 00000000			Principal		PROC
+								; Reservar espacio en la pila (tercera unidad)
+ 00000000  48/ 83 EC 28						SUB		RSP, 40
+
+								; Obtener los manejadores de entrada y salida estándar
+ 00000004  48/ C7 C1						MOV		RCX, STD_INPUT			; Primer argumento: 
+	   FFFFFFF6		entrada estándar
+ 0000000B  E8 00000000 E					CALL	GetStdHandle
+ 00000010  48/ 89 05						MOV		ManejadorE, RAX
+	   000000E6 R
+ 00000017  48/ C7 C1						MOV		RCX, STD_OUTPUT			; Primer argumento: 
+	   FFFFFFF5		salida estándar
+ 0000001E  E8 00000000 E					CALL	GetStdHandle
+ 00000023  48/ 89 05						MOV		ManejadorS, RAX
+	   000000EE R
+
+								; Solicitar el valor de A
+ 0000002A  48/ 8B 0D						MOV		RCX, ManejadorS			; Primer argumento: 
+	   000000EE R		Manejador de la salida estándar
+ 00000031  48/ 8D 15						LEA		RDX, MenEnt01			; Segundo argumento:
+	   00000020 R		 Dirección del mensaje
+ 00000038  49/ C7 C0						MOV		R8, LENGTHOF MenEnt01	; Tercer argumento: Número d
+	   0000001B		e caracteres a escribir
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 5 - 1
+
+
+ 0000003F  4C/ 8D 0D						LEA		R9, Caracteres			; Cuarto argumento: 
+	   000000F6 R		Dirección para almacenar el número de caracteres escritos
+ 00000046  49/ C7 C2						MOV		R10, 0
+	   00000000
+ 0000004D  41/ 52						PUSH	R10						; Quinto arg
+				umento: Reservado para uso futuro
+ 0000004F  E8 00000000 E					CALL	WriteConsoleW
+ 00000054  41/ 5A						POP		R10						; Li
+				mpiar la pila
+								; Leer el valor de A
+ 00000056  48/ 8B 0D						MOV		RCX, ManejadorE			; Primer argumento: 
+	   000000E6 R		Manejador de la entrada estándar
+ 0000005D  48/ 8D 15						LEA		RDX, Texto				; Segundo ar
+	   000000FE R		gumento: Dirección de la variable a leer
+ 00000064  49/ C7 C0						MOV		R8, LENGTHOF Texto		; Tercer argumento: 
+	   0000000D		Número de caracteres a leer
+ 0000006B  4C/ 8D 0D						LEA		R9, Caracteres			; Cuarto argumento: 
+	   000000F6 R		Dirección para almacenar el número de caracteres leídos
+ 00000072  49/ C7 C2						MOV		R10, 0
+	   00000000
+ 00000079  41/ 52						PUSH	R10						; Quinto arg
+				umento: Reservado para uso futuro
+ 0000007B  E8 00000000 E					CALL	ReadConsoleW
+ 00000080  41/ 5A						POP		R10						; Li
+				mpiar la pila
+								; Convertir el valor leído a número y almacenarlo en A
+								MacroCadenaAEntero	Texto, A
+ 00000082  50		     1				PUSH	RAX
+ 00000083  53		     1				PUSH	RBX
+ 00000084  51		     1				PUSH	RCX
+ 00000085  52		     1				PUSH	RDX
+ 00000086  56		     1				PUSH	RSI
+ 00000087  57		     1				PUSH	RDI
+ 00000088  48/ 8D 35	     1				LEA	RSI, Texto
+	   000000FE R
+ 0000008F  48/ C7 C0	     1				MOV	RAX, 0
+	   00000000
+ 00000096  48/ C7 C3	     1				MOV	RBX, 10
+	   0000000A
+ 0000009D  48/ C7 C7	     1				MOV	RDI, 0			; Positivo
+	   00000000
+ 000000A4		     1	??0000:
+ 000000A4  80 3E 20	     1				CMP	BYTE PTR [RSI], 32	; Espacio en blanco
+ 000000A7  74 05	     1				JE	??0001
+ 000000A9  80 3E 09	     1				CMP	BYTE PTR [RSI], 9	; Tabulador
+ 000000AC  75 06	     1				JNE	??0002
+ 000000AE		     1	??0001:
+ 000000AE  48/ 83 C6 02	     1				ADD	RSI, 2
+ 000000B2  EB F0	     1				JMP	??0000
+ 000000B4		     1	??0002:
+ 000000B4  80 3E 2D	     1				CMP	BYTE PTR [RSI], '-'
+ 000000B7  75 0B	     1				JNE	??0003
+ 000000B9  48/ C7 C7	     1				MOV	RDI, 1			; Negativo
+	   00000001
+ 000000C0  48/ 83 C6 02	     1				ADD	RSI, 2
+ 000000C4		     1	??0003:
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 6 - 1
+
+
+ 000000C4  80 3E 30	     1				CMP	BYTE PTR [RSI], '0'
+ 000000C7  72 17	     1				JB	??0004		; Si es menor que 0
+ 000000C9  80 3E 39	     1				CMP	BYTE PTR [RSI], '9'
+ 000000CC  77 12	     1				JA	??0004		; Si es mayor que 0
+ 000000CE  48/ F7 E3	     1				MUL	RBX
+ 000000D1  8A 16	     1				MOV	DL, [RSI]
+ 000000D3  48/ 83 E2 0F	     1				AND	RDX, 0000000FH		; Convertir dígito a número
+ 000000D7  48/ 03 C2	     1				ADD	RAX, RDX
+ 000000DA  48/ 83 C6 02	     1				ADD	RSI, 2
+ 000000DE  EB E4	     1				JMP	??0003
+ 000000E0  48/ 83 FF 00	     1	??0004:		CMP	RDI, 0
+ 000000E4  74 03	     1				JE	??0005
+ 000000E6  48/ F7 D8	     1				NEG	RAX
+ 000000E9  48/ 89 05	     1	??0005:			MOV	A, RAX
+	   00000008 R
+ 000000F0  5F		     1				POP	RDI
+ 000000F1  5E		     1				POP	RSI
+ 000000F2  5A		     1				POP	RDX
+ 000000F3  59		     1				POP	RCX
+ 000000F4  5B		     1				POP	RBX
+ 000000F5  58		     1				POP	RAX
+
+								; Solicitar el valor de B
+ 000000F6  48/ 8B 0D						MOV		RCX, ManejadorS			; Primer argumento: 
+	   000000EE R		Manejador de la salida estándar
+ 000000FD  48/ 8D 15						LEA		RDX, MenEnt02			; Segundo argumento:
+	   00000056 R		 Dirección del mensaje
+ 00000104  49/ C7 C0						MOV		R8, LENGTHOF MenEnt02	; Tercer argumento: Número d
+	   0000001B		e caracteres a escribir
+ 0000010B  4C/ 8D 0D						LEA		R9, Caracteres			; Cuarto argumento: 
+	   000000F6 R		Dirección para almacenar el número de caracteres escritos
+ 00000112  49/ C7 C2						MOV		R10, 0
+	   00000000
+ 00000119  41/ 52						PUSH	R10						; Quinto arg
+				umento: Reservado para uso futuro
+ 0000011B  E8 00000000 E					CALL	WriteConsoleW
+ 00000120  41/ 5A						POP		R10						; Li
+				mpiar la pila
+								; Leer el valor de B
+ 00000122  48/ 8B 0D						MOV		RCX, ManejadorE			; Primer argumento: 
+	   000000E6 R		Manejador de la entrada estándar
+ 00000129  48/ 8D 15						LEA		RDX, Texto				; Segundo ar
+	   000000FE R		gumento: Dirección de la variable a leer
+ 00000130  49/ C7 C0						MOV		R8, LENGTHOF Texto		; Tercer argumento: 
+	   0000000D		Número de caracteres a leer
+ 00000137  4C/ 8D 0D						LEA		R9, Caracteres			; Cuarto argumento: 
+	   000000F6 R		Dirección para almacenar el número de caracteres leídos
+ 0000013E  49/ C7 C2						MOV		R10, 0
+	   00000000
+ 00000145  41/ 52						PUSH	R10						; Quinto arg
+				umento: Reservado para uso futuro
+ 00000147  E8 00000000 E					CALL	ReadConsoleW
+ 0000014C  41/ 5A						POP		R10						; Li
+				mpiar la pila
+								; Convertir el valor leído a número y almacenarlo en B
+								MacroCadenaAEntero	Texto, B
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 7 - 1
+
+
+ 0000014E  50		     1				PUSH	RAX
+ 0000014F  53		     1				PUSH	RBX
+ 00000150  51		     1				PUSH	RCX
+ 00000151  52		     1				PUSH	RDX
+ 00000152  56		     1				PUSH	RSI
+ 00000153  57		     1				PUSH	RDI
+ 00000154  48/ 8D 35	     1				LEA	RSI, Texto
+	   000000FE R
+ 0000015B  48/ C7 C0	     1				MOV	RAX, 0
+	   00000000
+ 00000162  48/ C7 C3	     1				MOV	RBX, 10
+	   0000000A
+ 00000169  48/ C7 C7	     1				MOV	RDI, 0			; Positivo
+	   00000000
+ 00000170		     1	??0006:
+ 00000170  80 3E 20	     1				CMP	BYTE PTR [RSI], 32	; Espacio en blanco
+ 00000173  74 05	     1				JE	??0007
+ 00000175  80 3E 09	     1				CMP	BYTE PTR [RSI], 9	; Tabulador
+ 00000178  75 06	     1				JNE	??0008
+ 0000017A		     1	??0007:
+ 0000017A  48/ 83 C6 02	     1				ADD	RSI, 2
+ 0000017E  EB F0	     1				JMP	??0006
+ 00000180		     1	??0008:
+ 00000180  80 3E 2D	     1				CMP	BYTE PTR [RSI], '-'
+ 00000183  75 0B	     1				JNE	??0009
+ 00000185  48/ C7 C7	     1				MOV	RDI, 1			; Negativo
+	   00000001
+ 0000018C  48/ 83 C6 02	     1				ADD	RSI, 2
+ 00000190		     1	??0009:
+ 00000190  80 3E 30	     1				CMP	BYTE PTR [RSI], '0'
+ 00000193  72 17	     1				JB	??000A		; Si es menor que 0
+ 00000195  80 3E 39	     1				CMP	BYTE PTR [RSI], '9'
+ 00000198  77 12	     1				JA	??000A		; Si es mayor que 0
+ 0000019A  48/ F7 E3	     1				MUL	RBX
+ 0000019D  8A 16	     1				MOV	DL, [RSI]
+ 0000019F  48/ 83 E2 0F	     1				AND	RDX, 0000000FH		; Convertir dígito a número
+ 000001A3  48/ 03 C2	     1				ADD	RAX, RDX
+ 000001A6  48/ 83 C6 02	     1				ADD	RSI, 2
+ 000001AA  EB E4	     1				JMP	??0009
+ 000001AC  48/ 83 FF 00	     1	??000A:		CMP	RDI, 0
+ 000001B0  74 03	     1				JE	??000B
+ 000001B2  48/ F7 D8	     1				NEG	RAX
+ 000001B5  48/ 89 05	     1	??000B:			MOV	B, RAX
+	   00000010 R
+ 000001BC  5F		     1				POP	RDI
+ 000001BD  5E		     1				POP	RSI
+ 000001BE  5A		     1				POP	RDX
+ 000001BF  59		     1				POP	RCX
+ 000001C0  5B		     1				POP	RBX
+ 000001C1  58		     1				POP	RAX
+
+								; Solicitar el valor de C
+ 000001C2  48/ 8B 0D						MOV		RCX, ManejadorS			; Primer argumento: 
+	   000000EE R		Manejador de la salida estándar
+ 000001C9  48/ 8D 15						LEA		RDX, MenEnt03			; Segundo argumento:
+	   0000008C R		 Dirección del mensaje
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 8 - 1
+
+
+ 000001D0  49/ C7 C0						MOV		R8, LENGTHOF MenEnt03	; Tercer argumento: Número d
+	   0000001B		e caracteres a escribir
+ 000001D7  4C/ 8D 0D						LEA		R9, Caracteres			; Cuarto argumento: 
+	   000000F6 R		Dirección para almacenar el número de caracteres escritos
+ 000001DE  49/ C7 C2						MOV		R10, 0
+	   00000000
+ 000001E5  41/ 52						PUSH	R10						; Quinto arg
+				umento: Reservado para uso futuro
+ 000001E7  E8 00000000 E					CALL	WriteConsoleW
+ 000001EC  41/ 5A						POP		R10						; Li
+				mpiar la pila
+								; Leer el valor de C
+ 000001EE  48/ 8B 0D						MOV		RCX, ManejadorE			; Primer argumento: 
+	   000000E6 R		Manejador de la entrada estándar
+ 000001F5  48/ 8D 15						LEA		RDX, Texto				; Segundo ar
+	   000000FE R		gumento: Dirección de la variable a leer
+ 000001FC  49/ C7 C0						MOV		R8, LENGTHOF Texto		; Tercer argumento: 
+	   0000000D		Número de caracteres a leer
+ 00000203  4C/ 8D 0D						LEA		R9, Caracteres			; Cuarto argumento: 
+	   000000F6 R		Dirección para almacenar el número de caracteres leídos
+ 0000020A  49/ C7 C2						MOV		R10, 0
+	   00000000
+ 00000211  41/ 52						PUSH	R10						; Quinto arg
+				umento: Reservado para uso futuro
+ 00000213  E8 00000000 E					CALL	ReadConsoleW
+ 00000218  41/ 5A						POP		R10						; Li
+				mpiar la pila
+								; Convertir el valor leído a número y almacenarlo en C
+								MacroCadenaAEntero	Texto, C
+ 0000021A  50		     1				PUSH	RAX
+ 0000021B  53		     1				PUSH	RBX
+ 0000021C  51		     1				PUSH	RCX
+ 0000021D  52		     1				PUSH	RDX
+ 0000021E  56		     1				PUSH	RSI
+ 0000021F  57		     1				PUSH	RDI
+ 00000220  48/ 8D 35	     1				LEA	RSI, Texto
+	   000000FE R
+ 00000227  48/ C7 C0	     1				MOV	RAX, 0
+	   00000000
+ 0000022E  48/ C7 C3	     1				MOV	RBX, 10
+	   0000000A
+ 00000235  48/ C7 C7	     1				MOV	RDI, 0			; Positivo
+	   00000000
+ 0000023C		     1	??000C:
+ 0000023C  80 3E 20	     1				CMP	BYTE PTR [RSI], 32	; Espacio en blanco
+ 0000023F  74 05	     1				JE	??000D
+ 00000241  80 3E 09	     1				CMP	BYTE PTR [RSI], 9	; Tabulador
+ 00000244  75 06	     1				JNE	??000E
+ 00000246		     1	??000D:
+ 00000246  48/ 83 C6 02	     1				ADD	RSI, 2
+ 0000024A  EB F0	     1				JMP	??000C
+ 0000024C		     1	??000E:
+ 0000024C  80 3E 2D	     1				CMP	BYTE PTR [RSI], '-'
+ 0000024F  75 0B	     1				JNE	??000F
+ 00000251  48/ C7 C7	     1				MOV	RDI, 1			; Negativo
+	   00000001
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 9 - 1
+
+
+ 00000258  48/ 83 C6 02	     1				ADD	RSI, 2
+ 0000025C		     1	??000F:
+ 0000025C  80 3E 30	     1				CMP	BYTE PTR [RSI], '0'
+ 0000025F  72 17	     1				JB	??0010		; Si es menor que 0
+ 00000261  80 3E 39	     1				CMP	BYTE PTR [RSI], '9'
+ 00000264  77 12	     1				JA	??0010		; Si es mayor que 0
+ 00000266  48/ F7 E3	     1				MUL	RBX
+ 00000269  8A 16	     1				MOV	DL, [RSI]
+ 0000026B  48/ 83 E2 0F	     1				AND	RDX, 0000000FH		; Convertir dígito a número
+ 0000026F  48/ 03 C2	     1				ADD	RAX, RDX
+ 00000272  48/ 83 C6 02	     1				ADD	RSI, 2
+ 00000276  EB E4	     1				JMP	??000F
+ 00000278  48/ 83 FF 00	     1	??0010:		CMP	RDI, 0
+ 0000027C  74 03	     1				JE	??0011
+ 0000027E  48/ F7 D8	     1				NEG	RAX
+ 00000281  48/ 89 05	     1	??0011:			MOV	C, RAX
+	   00000018 R
+ 00000288  5F		     1				POP	RDI
+ 00000289  5E		     1				POP	RSI
+ 0000028A  5A		     1				POP	RDX
+ 0000028B  59		     1				POP	RCX
+ 0000028C  5B		     1				POP	RBX
+ 0000028D  58		     1				POP	RAX
+
+								; Calcular  E= (4 * A * B) - (C * C)
+
+								; Multiplicar 4 * A
+ 0000028E  48/ C7 C0						MOV		RAX, 4					; Cargar el 
+	   00000004		valor 4 en RAX
+ 00000295  48/ F7 2D						IMUL	A						; Multiplica
+	   00000008 R		r RAX por A (RAX = 4 * A)
+								; Multiplicar el resultado por B
+ 0000029C  48/ F7 2D						IMUL	B						; Multiplica
+	   00000010 R		r RAX por B (RAX = 4 * A * B)
+
+								; Guardar el resultado temporalmente en RBX
+ 000002A3  48/ 8B D8						MOV		RBX, RAX				; RBX = 4 * 
+				A * B
+
+								; Calcular C * C
+ 000002A6  48/ 8B 05						MOV		RAX, C					; Cargar el 
+	   00000018 R		valor de C en RAX
+ 000002AD  48/ F7 2D						IMUL	C						; Multiplica
+	   00000018 R		r RAX por C (RAX = C * C)
+
+								; Restar (C * C) del resultado anterior (4 * A * B)
+ 000002B4  48/ 2B D8						SUB		RBX, RAX				; RBX = (4 *
+				 A * B) - (C * C)
+
+								; Almacenar el resultado final en E
+ 000002B7  48/ 89 1D						MOV		E, RBX					; E = (4 * A
+	   00000000 R		 * B) - (C * C)
+
+								; Mostrar el resultado en la pantalla
+ 000002BE  48/ 8B 0D						MOV		RCX, ManejadorS			; Primer argumento: 
+	   000000EE R		Manejador de la salida estándar
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 10 - 1
+
+
+ 000002C5  48/ 8D 15						LEA		RDX, MenSal01			; Segundo argumento:
+	   000000C2 R		 Dirección del mensaje
+ 000002CC  49/ C7 C0						MOV		R8, LENGTHOF MenSal01	; Tercer argumento: Número d
+	   00000012		e caracteres a escribir
+ 000002D3  4C/ 8D 0D						LEA		R9, Caracteres			; Cuarto argumento: 
+	   000000F6 R		Dirección para almacenar el número de caracteres escritos
+ 000002DA  49/ C7 C2						MOV		R10, 0
+	   00000000
+ 000002E1  41/ 52						PUSH	R10						; Quinto arg
+				umento: Reservado para uso futuro
+ 000002E3  E8 00000000 E					CALL	WriteConsoleW
+ 000002E8  41/ 5A						POP		R10						; Li
+				mpiar la pila
+								; Convertir el valor de E a cadena y almacenarlo en Texto
+								MacroEnteroACadena	E, Texto, Caracteres
+ 000002EA  50		     1				PUSH	RAX
+ 000002EB  53		     1				PUSH	RBX
+ 000002EC  51		     1				PUSH	RCX
+ 000002ED  52		     1				PUSH	RDX
+ 000002EE  56		     1				PUSH	RSI
+ 000002EF  48/ 8D 35	     1				LEA	RSI, Texto
+	   000000FE R
+ 000002F6  66| C7 06 0020    1				MOV	WORD PTR [RSI], 32	; Positivo, no lleva signo (espacio en blanc
+			     1	o)
+ 000002FB  48/ 8B 05	     1				MOV	RAX, E
+	   00000000 R
+ 00000302  48/ 83 F8 00	     1				CMP	RAX, 0
+ 00000306  7D 08	     1				JGE	??0012
+ 00000308  66| C7 06 002D    1				MOV	WORD PTR [RSI], 45	; Negativo, signo de menos
+ 0000030D  48/ F7 D8	     1				NEG	RAX
+ 00000310		     1	??0012:
+ 00000310  48/ 83 C6 02	     1				ADD	RSI, 2			; Siguiente posición después del signo
+ 00000314  48/ C7 C1	     1				MOV	RCX, 0			; Contador de caracteres
+	   00000000
+ 0000031B  48/ C7 C3	     1				MOV	RBX, 10			; Dividir entre 10
+	   0000000A
+ 00000322		     1	??0013:
+ 00000322  48/ FF C1	     1				INC	RCX
+ 00000325  48/ 99	     1				CQO				; RDX:RAX <- RAX
+ 00000327  48/ F7 F3	     1				DIV	RBX
+ 0000032A  52		     1				PUSH	RDX			; Residuo en la pila
+ 0000032B  48/ 83 F8 00	     1				CMP	RAX, 0			; ¿Seguir dividiendo?
+ 0000032F  75 F1	     1				JNE	??0013
+ 00000331  48/ 89 0D	     1				MOV	Caracteres, RCX
+	   000000F6 R
+ 00000338  48/ FF 05	     1				INC	Caracteres		; Por el signo
+	   000000F6 R
+ 0000033F		     1	??0014:
+ 0000033F  5A		     1				POP	RDX
+ 00000340  80 CA 30	     1				OR	DL, 30H			; Convertir caractera a ASCII
+ 00000343  88 16	     1				MOV	[RSI], DL
+ 00000345  48/ 83 C6 02	     1				ADD	RSI, 2
+ 00000349  E2 F4	     1				LOOP	??0014
+ 0000034B  5E		     1				POP	RSI
+ 0000034C  5A		     1				POP	RDX
+ 0000034D  59		     1				POP	RCX
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Page 11 - 1
+
+
+ 0000034E  5B		     1				POP	RBX
+ 0000034F  58		     1				POP	RAX
+								; Mostrar el valor de E en la pantalla
+ 00000350  48/ 8B 0D						MOV		RCX, ManejadorS			; Primer argumento: 
+	   000000EE R		Manejador de la salida estándar
+ 00000357  48/ 8D 15						LEA		RDX, Texto				; Segundo ar
+	   000000FE R		gumento: Dirección del mensaje
+ 0000035E  49/ C7 C0						MOV		R8, LENGTHOF Texto		; Tercer argumento: 
+	   0000000D		Número de caracteres a escribir
+ 00000365  4C/ 8D 0D						LEA		R9, Caracteres			; Cuarto argumento: 
+	   000000F6 R		Dirección para almacenar el número de caracteres escritos
+ 0000036C  49/ C7 C2						MOV		R10, 0
+	   00000000
+ 00000373  41/ 52						PUSH	R10						; Quinto arg
+				umento: Reservado para uso futuro
+ 00000375  E8 00000000 E					CALL	WriteConsoleW
+ 0000037A  41/ 5A						POP		R10						; Li
+				mpiar la pila
+
+								;Mostrar un salto de línea en la pantalla
+ 0000037C  48/ 8B 0D						MOV		RCX, ManejadorS			; Primer argumento: 
+	   000000EE R		Manejador de la salida estándar
+ 00000383  48/ 8D 15						LEA		RDX, SaltoLinea			; Segundo argumento:
+	   00000118 R		 Dirección del mensaje
+ 0000038A  49/ C7 C0						MOV		R8, LENGTHOF SaltoLinea	; Tercer argumento: Número d
+	   00000002		e caracteres a escribir
+ 00000391  4C/ 8D 0D						LEA		R9, Caracteres			; Cuarto argumento: 
+	   000000F6 R		Dirección para almacenar el número de caracteres escritos
+ 00000398  49/ C7 C2						MOV		R10, 0
+	   00000000
+ 0000039F  41/ 52						PUSH	R10						; Quinto arg
+				umento: Reservado para uso futuro
+ 000003A1  E8 00000000 E					CALL	WriteConsoleW
+ 000003A6  41/ 5A						POP		R10						; Li
+				mpiar la pila
+
+								; Recuperar el espacio de la pila
+ 000003A8  48/ 83 C4 28						ADD		RSP, 40
+
+ 000003AC  48/ C7 C0						MOV		RAX, 0					; Código de 
+	   00000000		salida 0
+ 000003B3  C3							RET								; Re
+				tornar al sistema operativo
+ 000003B4			Principal		ENDP
+								END
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Symbols 12 - 1
+
+
+
+
+Macros:
+
+                N a m e                 Type
+
+MacroCadenaAEntero . . . . . . .	Proc
+MacroEnteroACadena . . . . . . .	Proc
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Symbols 13 - 1
+
+
+
+
+Procedures, parameters, and locals:
+
+                N a m e                 Type     Value    Attr
+
+GetStdHandle . . . . . . . . . .	P 	 00000000 Length= 00000000 External
+Principal  . . . . . . . . . . .	P 	 00000000 _TEXT	Length= 000003B4 Public
+  ??0000 . . . . . . . . . . . .	L 	 000000A4 _TEXT	
+  ??0001 . . . . . . . . . . . .	L 	 000000AE _TEXT	
+  ??0002 . . . . . . . . . . . .	L 	 000000B4 _TEXT	
+  ??0003 . . . . . . . . . . . .	L 	 000000C4 _TEXT	
+  ??0004 . . . . . . . . . . . .	L 	 000000E0 _TEXT	
+  ??0005 . . . . . . . . . . . .	L 	 000000E9 _TEXT	
+  ??0006 . . . . . . . . . . . .	L 	 00000170 _TEXT	
+  ??0007 . . . . . . . . . . . .	L 	 0000017A _TEXT	
+  ??0008 . . . . . . . . . . . .	L 	 00000180 _TEXT	
+  ??0009 . . . . . . . . . . . .	L 	 00000190 _TEXT	
+  ??000A . . . . . . . . . . . .	L 	 000001AC _TEXT	
+  ??000B . . . . . . . . . . . .	L 	 000001B5 _TEXT	
+  ??000C . . . . . . . . . . . .	L 	 0000023C _TEXT	
+  ??000D . . . . . . . . . . . .	L 	 00000246 _TEXT	
+  ??000E . . . . . . . . . . . .	L 	 0000024C _TEXT	
+  ??000F . . . . . . . . . . . .	L 	 0000025C _TEXT	
+  ??0010 . . . . . . . . . . . .	L 	 00000278 _TEXT	
+  ??0011 . . . . . . . . . . . .	L 	 00000281 _TEXT	
+  ??0012 . . . . . . . . . . . .	L 	 00000310 _TEXT	
+  ??0013 . . . . . . . . . . . .	L 	 00000322 _TEXT	
+  ??0014 . . . . . . . . . . . .	L 	 0000033F _TEXT	
+ReadConsoleW . . . . . . . . . .	P 	 00000000 Length= 00000000 External
+WriteConsoleW  . . . . . . . . .	P 	 00000000 Length= 00000000 External
+Microsoft (R) Macro Assembler (x64) Version 14.44.35217.0   10/19/25 04:50:21
+<Programa para evaluar la expresión E = (4 * A * B) - (C * C  Symbols 14 - 1
+
+
+
+
+Symbols:
+
+                N a m e                 Type     Value    Attr
+
+A  . . . . . . . . . . . . . . .	QWord	 00000008 _DATA	
+B  . . . . . . . . . . . . . . .	QWord	 00000010 _DATA	
+Caracteres . . . . . . . . . . .	QWord	 000000F6 _DATA	
+C  . . . . . . . . . . . . . . .	QWord	 00000018 _DATA	
+E  . . . . . . . . . . . . . . .	QWord	 00000000 _DATA	
+ManejadorE . . . . . . . . . . .	QWord	 000000E6 _DATA	
+ManejadorS . . . . . . . . . . .	QWord	 000000EE _DATA	
+MenEnt01 . . . . . . . . . . . .	Word	 00000020 _DATA	
+MenEnt02 . . . . . . . . . . . .	Word	 00000056 _DATA	
+MenEnt03 . . . . . . . . . . . .	Word	 0000008C _DATA	
+MenSal01 . . . . . . . . . . . .	Word	 000000C2 _DATA	
+STD_INPUT  . . . . . . . . . . .	Number	 -0000000Ah   
+STD_OUTPUT . . . . . . . . . . .	Number	 -0000000Bh   
+SaltoLinea . . . . . . . . . . .	Word	 00000118 _DATA	
+Texto  . . . . . . . . . . . . .	Word	 000000FE _DATA	
+
+	   0 Warnings
+	   0 Errors
